@@ -30,10 +30,11 @@ jobs:
           ACCESS_TOKEN: ${{ secrets.ACCESS_TOKEN }}
         run: |
           if [ -z "${ACCESS_TOKEN}" ]; then
-            echo "::error::ACCESS_TOKEN secret is not set. Add a Classic PAT with repo, read:user, and user:email scopes in Settings -> Secrets and variables -> Actions."
+            echo "::error::ACCESS_TOKEN secret is not set. Add a Classic PAT with repo and read:user scopes (user:email recommended) in Settings -> Secrets and variables -> Actions."
             exit 1
           fi
-          HTTP_USER=$(curl -sS -o /dev/null -w "%{http_code}" \
+          HEADERS_FILE="${RUNNER_TEMP}/gh_headers.txt"
+          HTTP_USER=$(curl -sS -D "${HEADERS_FILE}" -o /dev/null -w "%{http_code}" \
             -H "Authorization: Bearer ${ACCESS_TOKEN}" \
             -H "Accept: application/vnd.github+json" \
             https://api.github.com/user)
@@ -41,14 +42,25 @@ jobs:
             echo "::error::ACCESS_TOKEN failed /user check (HTTP ${HTTP_USER}). Verify PAT validity and read:user scope."
             exit 1
           fi
+          SCOPES=$(grep -i '^x-oauth-scopes:' "${HEADERS_FILE}" | cut -d: -f2- | tr -d '\r' || true)
+          if [ -n "${SCOPES}" ]; then
+            if ! echo ",${SCOPES}," | grep -qE '(^|[ ,])repo([ ,]|$)'; then
+              echo "::error::ACCESS_TOKEN is missing required 'repo' scope (found: ${SCOPES})."
+              exit 1
+            fi
+            if ! echo ",${SCOPES}," | grep -qE '(^|[ ,])(read:user|user)([ ,]|$)'; then
+              echo "::error::ACCESS_TOKEN is missing required 'read:user' scope (found: ${SCOPES})."
+              exit 1
+            fi
+          fi
           HTTP_EMAIL=$(curl -sS -o /dev/null -w "%{http_code}" \
             -H "Authorization: Bearer ${ACCESS_TOKEN}" \
             -H "Accept: application/vnd.github+json" \
             https://api.github.com/user/emails)
           if [ "${HTTP_EMAIL}" != "200" ]; then
-            echo "::error::ACCESS_TOKEN failed /user/emails check (HTTP ${HTTP_EMAIL}). Grant user:email scope on your Classic PAT."
-            exit 1
+            echo "::warning::ACCESS_TOKEN lacks user:email scope (HTTP ${HTTP_EMAIL}); continuing with fallback email attribution."
           fi
+          rm -f "${HEADERS_FILE}"
 
       - name: Download jstrieb/github-stats binary
         run: |
