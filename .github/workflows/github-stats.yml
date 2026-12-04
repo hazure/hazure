@@ -1,0 +1,112 @@
+name: Generate GitHub Stats SVGs
+
+on:
+  schedule:
+    - cron: "15 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: github-stats
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash -euo pipefail {0}
+
+jobs:
+  generate-stats:
+    runs-on: ubuntu-latest
+    name: generate-github-stats
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate ACCESS_TOKEN secret
+        env:
+          ACCESS_TOKEN: ${{ secrets.ACCESS_TOKEN }}
+        run: |
+          if [ -z "${ACCESS_TOKEN}" ]; then
+            echo "::error::ACCESS_TOKEN secret is not set. Add a Classic PAT with repo and read:user scopes (user:email recommended) in Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          HEADERS_FILE="${RUNNER_TEMP}/gh_headers.txt"
+          HTTP_USER=$(curl -sS -D "${HEADERS_FILE}" -o /dev/null -w "%{http_code}" \
+            -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/user)
+          if [ "${HTTP_USER}" != "200" ]; then
+            echo "::error::ACCESS_TOKEN failed /user check (HTTP ${HTTP_USER}). Verify PAT validity and read:user scope."
+            exit 1
+          fi
+          SCOPES=$(grep -i '^x-oauth-scopes:' "${HEADERS_FILE}" | cut -d: -f2- | tr -d '\r' || true)
+          if [ -n "${SCOPES}" ]; then
+            if ! echo ",${SCOPES}," | grep -qE '(^|[ ,])repo([ ,]|$)'; then
+              echo "::error::ACCESS_TOKEN is missing required 'repo' scope (found: ${SCOPES})."
+              exit 1
+            fi
+            if ! echo ",${SCOPES}," | grep -qE '(^|[ ,])(read:user|user)([ ,]|$)'; then
+              echo "::error::ACCESS_TOKEN is missing required 'read:user' scope (found: ${SCOPES})."
+              exit 1
+            fi
+          fi
+          HTTP_EMAIL=$(curl -sS -o /dev/null -w "%{http_code}" \
+            -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/user/emails)
+          if [ "${HTTP_EMAIL}" != "200" ]; then
+            echo "::warning::ACCESS_TOKEN lacks user:email scope (HTTP ${HTTP_EMAIL}); continuing with fallback email attribution."
+          fi
+          rm -f "${HEADERS_FILE}"
+
+      - name: Download jstrieb/github-stats binary
+        run: |
+          curl -fsSL --retry 3 \
+            -o "${RUNNER_TEMP}/github-stats" \
+            "https://github.com/jstrieb/github-stats/releases/download/2.0.1/github-stats_x86_64-linux"
+          chmod +x "${RUNNER_TEMP}/github-stats"
+          "${RUNNER_TEMP}/github-stats" --version
+
+      - name: Checkout generated branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin generated >/dev/null 2>&1; then
+            git fetch origin generated
+            git checkout -B generated origin/generated
+          else
+            git checkout --orphan generated
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+
+      - name: Generate overview.svg and languages.svg
+        env:
+          ACCESS_TOKEN: ${{ secrets.ACCESS_TOKEN }}
+          EXCLUDE_REPOS: ${{ secrets.EXCLUDE_REPOS }}
+          EXCLUDE_LANGS: ${{ secrets.EXCLUDE_LANGS }}
+          EXCLUDE_PRIVATE: "false"
+          MAX_RETRIES: 5
+        run: |
+          mkdir -p generated
+          "${RUNNER_TEMP}/github-stats" \
+            --overview-output-file generated/overview.svg \
+            --languages-output-file generated/languages.svg
+          for f in generated/overview.svg generated/languages.svg; do
+            if [ ! -s "${f}" ] || ! grep -q "<svg" "${f}"; then
+              echo "::error::Generated file ${f} is missing or invalid SVG."
+              exit 1
+            fi
+          done
+
+      - name: Commit and push generated SVGs
+        run: |
+          git add generated/overview.svg generated/languages.svg
+          if ! git diff --cached --quiet; then
+            git commit -m "Update generated GitHub stats SVGs"
+            git push --set-upstream origin generated
+          else
+            echo "No changes to commit."
+          fi
