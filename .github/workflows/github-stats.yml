@@ -21,9 +21,13 @@ jobs:
     runs-on: ubuntu-latest
     name: generate-github-stats
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29  # v2
+        with:
+          version: 0.16.0
 
       - name: Validate ACCESS_TOKEN secret
         env:
@@ -62,11 +66,12 @@ jobs:
           fi
           rm -f "${HEADERS_FILE}"
 
-      - name: Download jstrieb/github-stats binary
+      - name: Build jstrieb/github-stats from master
         run: |
-          curl -fsSL --retry 3 \
-            -o "${RUNNER_TEMP}/github-stats" \
-            "https://github.com/jstrieb/github-stats/releases/download/2.0.1/github-stats_x86_64-linux"
+          rm -rf "${RUNNER_TEMP}/github-stats-src"
+          git clone --depth 1 --branch master https://github.com/jstrieb/github-stats.git "${RUNNER_TEMP}/github-stats-src"
+          (cd "${RUNNER_TEMP}/github-stats-src" && zig build)
+          cp "${RUNNER_TEMP}/github-stats-src/zig-out/bin/github-stats" "${RUNNER_TEMP}/github-stats"
           chmod +x "${RUNNER_TEMP}/github-stats"
           "${RUNNER_TEMP}/github-stats" --version
 
