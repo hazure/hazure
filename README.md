@@ -1,2 +1,1 @@
-<img src="https://img.shields.io/github/followers/hazure?label=Followers&style=social" />
-<img src="https://img.shields.io/github/stars/hazure?label=Stars&style=social" />
+<img src="https://github-profile-summary-cards.vercel.app/api/cards/profile-details?username=hazure&theme=dark" width="810"/>
