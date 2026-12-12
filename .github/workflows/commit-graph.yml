@@ -1,0 +1,32 @@
+name: Update Commit Graph
+
+on:
+  schedule:
+    - cron: "20 0,12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: commit-graph
+  cancel-in-progress: false
+
+jobs:
+  update-graph:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate commit graph SVGs
+        run: python3 scripts/make_commit_graph.py
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/commit-graph-dark.svg assets/commit-graph-light.svg
+          if ! git diff --cached --quiet; then
+            git commit -m "Update commit activity graph"
+            git push
+          else
+            echo "No changes to commit."
+          fi
