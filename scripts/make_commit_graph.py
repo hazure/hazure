@@ -15,7 +15,7 @@ for i in range(len(counts)):
     window = counts[max(0, i-6):i+1]
     smooth.append(sum(window)/len(window))
 
-W, H = 810, 405
+W, H = 1000, 500
 PAD_L, PAD_R, PAD_T, PAD_B = 48, 24, 44, 36
 plot_w, plot_h = W-PAD_L-PAD_R, H-PAD_T-PAD_B
 ymax = max(max(smooth), 1) * 1.15
@@ -69,3 +69,78 @@ for theme in ("dark", "light"):
     with open(path, "w") as f:
         f.write(make(theme))
     print(path, os.path.getsize(path))
+
+# --- 3D language pie chart ---
+import math, urllib.request as _u
+LANG_COLORS = {"Python":"#3572A5","Shell":"#89e051","Makefile":"#427819","HTML":"#e34c26",
+  "JavaScript":"#f1e05a","TypeScript":"#3178c6","Go":"#00ADD8","Kotlin":"#A97BFF",
+  "Java":"#b07219","C":"#555555","C++":"#f34b7d","Rust":"#dea584","CSS":"#663399"}
+def fetch_languages():
+    req = _u.Request("https://api.github.com/users/hazure/repos?per_page=100",
+                     headers={"Accept":"application/vnd.github+json","User-Agent":"hazure-profile"})
+    repos = json.loads(_u.urlopen(req, timeout=30).read().decode())
+    totals = {}
+    for repo in repos:
+        if repo.get("fork"): continue
+        r = _u.Request(repo["languages_url"],
+                       headers={"Accept":"application/vnd.github+json","User-Agent":"hazure-profile"})
+        langs = json.loads(_u.urlopen(r, timeout=30).read().decode())
+        for k, v in langs.items(): totals[k] = totals.get(k, 0) + v
+    return totals
+
+def shade(hex_color, f=0.65):
+    h = hex_color.lstrip('#')
+    r, g, b = (int(h[i:i+2], 16) for i in (0, 2, 4))
+    return f"#{int(r*f):02x}{int(g*f):02x}{int(b*f):02x}"
+
+def make_pie(theme, totals):
+    PW, PH = 440, 220
+    bg = "#0d1117" if theme == "dark" else "#ffffff"
+    fg = "#e6edf3" if theme == "dark" else "#1f2328"
+    total = sum(totals.values()) or 1
+    items = sorted(totals.items(), key=lambda kv: -kv[1])[:6]
+    cx, cy, rx, ry, depth = 118, 104, 92, 58, 16
+    slices, legend = "", ""
+    start = -90.0
+    # side walls first (extrusion), then top faces
+    walls, tops = "", ""
+    for name, val in items:
+        frac = val / total
+        sweep = frac * 360
+        a0, a1 = math.radians(start), math.radians(start + sweep)
+        color = LANG_COLORS.get(name, "#8b949e")
+        if sweep >= 359.9:
+            tops += f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{color}"/>'
+            walls += f'<path d="M {cx-rx} {cy} A {rx} {ry} 0 0 0 {cx+rx} {cy} L {cx+rx} {cy+depth} A {rx} {ry} 0 0 1 {cx-rx} {cy+depth} Z" fill="{shade(color)}"/>'
+        else:
+            x0, y0 = cx + rx*math.cos(a0), cy + ry*math.sin(a0)
+            x1, y1 = cx + rx*math.cos(a1), cy + ry*math.sin(a1)
+            large = 1 if sweep > 180 else 0
+            tops += (f'<path d="M {cx} {cy} L {x0:.1f} {y0:.1f} A {rx} {ry} 0 {large} 1 {x1:.1f} {y1:.1f} Z" '
+                     f'fill="{color}" stroke="{bg}" stroke-width="1.5"/>')
+            # visible side wall for lower half segments
+            if math.sin(a0) > -0.2 or math.sin(a1) > -0.2:
+                walls += (f'<path d="M {x0:.1f} {y0:.1f} A {rx} {ry} 0 {large} 1 {x1:.1f} {y1:.1f} '
+                          f'L {x1:.1f} {y1+depth:.1f} A {rx} {ry} 0 {large} 0 {x0:.1f} {y0+depth:.1f} Z" fill="{shade(color)}"/>')
+        start += sweep
+    ly = 62
+    for name, val in items:
+        pct = val / total * 100
+        color = LANG_COLORS.get(name, "#8b949e")
+        legend += (f'<rect x="238" y="{ly-10}" width="12" height="12" rx="2" fill="{color}"/>'
+                   f'<text x="258" y="{ly}" font-size="13" fill="{fg}" font-family="Segoe UI, Helvetica, Arial, sans-serif">{name} {pct:.2f}%</text>')
+        ly += 26
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{PW}" height="{PH}" viewBox="0 0 {PW} {PH}">
+<rect width="{PW}" height="{PH}" rx="8" fill="{bg}"/>
+<text x="20" y="30" font-size="16" font-weight="600" fill="{fg}" font-family="Segoe UI, Helvetica, Arial, sans-serif">Most Used Languages</text>
+{walls}{tops}{legend}
+</svg>'''
+
+try:
+    _totals = fetch_languages()
+    for _theme in ("dark", "light"):
+        _path = os.path.join(outdir, f"language-pie-{_theme}.svg")
+        with open(_path, "w") as _f: _f.write(make_pie(_theme, _totals))
+        print(_path, os.path.getsize(_path))
+except Exception as e:
+    print("pie generation failed:", e)
