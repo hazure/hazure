@@ -93,47 +93,66 @@ def shade(hex_color, f=0.65):
     r, g, b = (int(h[i:i+2], 16) for i in (0, 2, 4))
     return f"#{int(r*f):02x}{int(g*f):02x}{int(b*f):02x}"
 
+def lighten(hex_color, f=1.35):
+    h = hex_color.lstrip('#')
+    r, g, b = (int(h[i:i+2], 16) for i in (0, 2, 4))
+    return f"#{min(255,int(r*f)):02x}{min(255,int(g*f)):02x}{min(255,int(b*f)):02x}"
+
 def make_pie(theme, totals):
     PW, PH = 440, 220
     bg = "#0d1117" if theme == "dark" else "#ffffff"
     fg = "#e6edf3" if theme == "dark" else "#1f2328"
+    muted = "#8b949e" if theme == "dark" else "#59636e"
     total = sum(totals.values()) or 1
     items = sorted(totals.items(), key=lambda kv: -kv[1])[:6]
-    cx, cy, rx, ry, depth = 118, 104, 92, 58, 16
-    slices, legend = "", ""
-    start = -90.0
-    # side walls first (extrusion), then top faces
-    walls, tops = "", ""
+    cx, cy, rx, ry, depth = 116, 100, 94, 60, 18
+    def slice_path(a0d, a1d, cy_):
+        a0, a1 = math.radians(a0d), math.radians(a1d)
+        x0, y0 = cx + rx*math.cos(a0), cy_ + ry*math.sin(a0)
+        x1, y1 = cx + rx*math.cos(a1), cy_ + ry*math.sin(a1)
+        large = 1 if (a1d - a0d) > 180 else 0
+        return (f"M {cx} {cy_} L {x0:.1f} {y0:.1f} A {rx} {ry} 0 {large} 1 {x1:.1f} {y1:.1f} Z")
+    angles, start = [], -90.0
     for name, val in items:
-        frac = val / total
-        sweep = frac * 360
-        a0, a1 = math.radians(start), math.radians(start + sweep)
-        color = LANG_COLORS.get(name, "#8b949e")
-        if sweep >= 359.9:
-            tops += f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{color}"/>'
-            walls += f'<path d="M {cx-rx} {cy} A {rx} {ry} 0 0 0 {cx+rx} {cy} L {cx+rx} {cy+depth} A {rx} {ry} 0 0 1 {cx-rx} {cy+depth} Z" fill="{shade(color)}"/>'
-        else:
-            x0, y0 = cx + rx*math.cos(a0), cy + ry*math.sin(a0)
-            x1, y1 = cx + rx*math.cos(a1), cy + ry*math.sin(a1)
-            large = 1 if sweep > 180 else 0
-            tops += (f'<path d="M {cx} {cy} L {x0:.1f} {y0:.1f} A {rx} {ry} 0 {large} 1 {x1:.1f} {y1:.1f} Z" '
-                     f'fill="{color}" stroke="{bg}" stroke-width="1.5"/>')
-            # visible side wall for lower half segments
-            if math.sin(a0) > -0.2 or math.sin(a1) > -0.2:
-                walls += (f'<path d="M {x0:.1f} {y0:.1f} A {rx} {ry} 0 {large} 1 {x1:.1f} {y1:.1f} '
-                          f'L {x1:.1f} {y1+depth:.1f} A {rx} {ry} 0 {large} 0 {x0:.1f} {y0+depth:.1f} Z" fill="{shade(color)}"/>')
+        sweep = val / total * 360
+        angles.append((name, val, start, start + sweep))
         start += sweep
-    ly = 62
-    for name, val in items:
+    defs, side, top, legend = "", "", "", ""
+    # side layer: full pie shifted down, darker shades (only rim shows)
+    for i, (name, val, a0, a1) in enumerate(angles):
+        color = LANG_COLORS.get(name, "#8b949e")
+        if a1 - a0 >= 359.9:
+            side += f'<ellipse cx="{cx}" cy="{cy+depth}" rx="{rx}" ry="{ry}" fill="{shade(color,0.55)}"/>'
+        else:
+            side += f'<path d="{slice_path(a0, a1, cy+depth)}" fill="{shade(color,0.55)}"/>'
+    # top layer with radial gradients
+    for i, (name, val, a0, a1) in enumerate(angles):
+        color = LANG_COLORS.get(name, "#8b949e")
+        defs += (f'<radialGradient id="g{i}" cx="38%" cy="32%" r="85%">'
+                 f'<stop offset="0%" stop-color="{lighten(color,1.45)}"/>'
+                 f'<stop offset="55%" stop-color="{color}"/>'
+                 f'<stop offset="100%" stop-color="{shade(color,0.82)}"/></radialGradient>')
+        if a1 - a0 >= 359.9:
+            top += f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="url(#g{i})"/>'
+        else:
+            top += (f'<path d="{slice_path(a0, a1, cy)}" fill="url(#g{i})" '
+                    f'stroke="{bg}" stroke-width="2" stroke-linejoin="round"/>')
+    ly = 66
+    for name, val, a0, a1 in angles:
         pct = val / total * 100
         color = LANG_COLORS.get(name, "#8b949e")
-        legend += (f'<rect x="238" y="{ly-10}" width="12" height="12" rx="2" fill="{color}"/>'
-                   f'<text x="258" y="{ly}" font-size="13" fill="{fg}" font-family="Segoe UI, Helvetica, Arial, sans-serif">{name} {pct:.2f}%</text>')
-        ly += 26
+        legend += (f'<rect x="240" y="{ly-11}" width="13" height="13" rx="3" fill="{color}"/>'
+                   f'<text x="261" y="{ly}" font-size="13.5" fill="{fg}" font-family="Segoe UI, Helvetica, Arial, sans-serif">{name}</text>'
+                   f'<text x="424" y="{ly}" font-size="13.5" text-anchor="end" fill="{muted}" font-family="Segoe UI, Helvetica, Arial, sans-serif">{pct:.2f}%</text>')
+        ly += 27
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{PW}" height="{PH}" viewBox="0 0 {PW} {PH}">
+<defs>{defs}<filter id="blur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5"/></filter></defs>
 <rect width="{PW}" height="{PH}" rx="8" fill="{bg}"/>
 <text x="20" y="30" font-size="16" font-weight="600" fill="{fg}" font-family="Segoe UI, Helvetica, Arial, sans-serif">Most Used Languages</text>
-{walls}{tops}{legend}
+<ellipse cx="{cx}" cy="{cy+ry+depth+4}" rx="{rx*0.92:.0f}" ry="10" fill="#000000" opacity="0.28" filter="url(#blur)"/>
+{side}{top}
+<ellipse cx="{cx-rx*0.34:.0f}" cy="{cy-ry*0.42:.0f}" rx="{rx*0.42:.0f}" ry="{ry*0.34:.0f}" fill="#ffffff" opacity="0.16"/>
+{legend}
 </svg>'''
 
 try:
