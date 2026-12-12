@@ -1,36 +1,28 @@
-<table align="center">
-  <tr>
-    <td colspan="2" align="center">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hazure/hazure/main/assets/commit-graph-dark.svg" />
-        <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/hazure/hazure/main/assets/commit-graph-light.svg" />
-        <img src="https://raw.githubusercontent.com/hazure/hazure/main/assets/commit-graph-light.svg" width="810" />
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://github-readme-stats.vercel.app/api?username=hazure&show_icons=true&theme=dark" />
-        <source media="(prefers-color-scheme: light)" srcset="https://github-readme-stats.vercel.app/api?username=hazure&show_icons=true" />
-        <img src="https://github-readme-stats.vercel.app/api?username=hazure&show_icons=true" />
-      </picture>
-    </td>
-    <td align="center">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://github-readme-stats.vercel.app/api/top-langs/?username=hazure&layout=compact&theme=dark" />
-        <source media="(prefers-color-scheme: light)" srcset="https://github-readme-stats.vercel.app/api/top-langs/?username=hazure&layout=compact" />
-        <img src="https://github-readme-stats.vercel.app/api/top-langs/?username=hazure&layout=compact" />
-      </picture>
-    </td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://streak-stats.demolab.com/?user=hazure&theme=dark" />
-        <source media="(prefers-color-scheme: light)" srcset="https://streak-stats.demolab.com/?user=hazure" />
-        <img src="https://streak-stats.demolab.com/?user=hazure" />
-      </picture>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hazure/hazure/main/assets/commit-graph-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/hazure/hazure/main/assets/commit-graph-light.svg" />
+    <img src="https://raw.githubusercontent.com/hazure/hazure/main/assets/commit-graph-light.svg" width="810" />
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://github-readme-stats.vercel.app/api?username=hazure&show_icons=true&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://github-readme-stats.vercel.app/api?username=hazure&show_icons=true" />
+    <img src="https://github-readme-stats.vercel.app/api?username=hazure&show_icons=true" height="195" />
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://github-readme-stats.vercel.app/api/top-langs/?username=hazure&layout=compact&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://github-readme-stats.vercel.app/api/top-langs/?username=hazure&layout=compact" />
+    <img src="https://github-readme-stats.vercel.app/api/top-langs/?username=hazure&layout=compact" height="195" />
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://streak-stats.demolab.com/?user=hazure&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://streak-stats.demolab.com/?user=hazure" />
+    <img src="https://streak-stats.demolab.com/?user=hazure" />
+  </picture>
+</p>
