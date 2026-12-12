@@ -105,14 +105,14 @@ def make_pie(theme, totals):
     muted = "#8b949e" if theme == "dark" else "#59636e"
     total = sum(totals.values()) or 1
     items = sorted(totals.items(), key=lambda kv: -kv[1])[:6]
-    cx, cy, rx, ry, depth = 116, 100, 94, 60, 18
+    cx, cy, rx, ry, depth = 116, 96, 96, 52, 26
     def slice_path(a0d, a1d, cy_):
         a0, a1 = math.radians(a0d), math.radians(a1d)
         x0, y0 = cx + rx*math.cos(a0), cy_ + ry*math.sin(a0)
         x1, y1 = cx + rx*math.cos(a1), cy_ + ry*math.sin(a1)
         large = 1 if (a1d - a0d) > 180 else 0
         return (f"M {cx} {cy_} L {x0:.1f} {y0:.1f} A {rx} {ry} 0 {large} 1 {x1:.1f} {y1:.1f} Z")
-    angles, start = [], -90.0
+    angles, start = [], 99.5  # small slices end up at the front-bottom so the side wall shows
     for name, val in items:
         sweep = val / total * 360
         angles.append((name, val, start, start + sweep))
@@ -122,16 +122,16 @@ def make_pie(theme, totals):
     for i, (name, val, a0, a1) in enumerate(angles):
         color = LANG_COLORS.get(name, "#8b949e")
         if a1 - a0 >= 359.9:
-            side += f'<ellipse cx="{cx}" cy="{cy+depth}" rx="{rx}" ry="{ry}" fill="{shade(color,0.55)}"/>'
+            side += f'<ellipse cx="{cx}" cy="{cy+depth}" rx="{rx}" ry="{ry}" fill="{shade(color,0.42)}"/>'
         else:
-            side += f'<path d="{slice_path(a0, a1, cy+depth)}" fill="{shade(color,0.55)}"/>'
+            side += f'<path d="{slice_path(a0, a1, cy+depth)}" fill="{shade(color,0.42)}"/>'
     # top layer with radial gradients
     for i, (name, val, a0, a1) in enumerate(angles):
         color = LANG_COLORS.get(name, "#8b949e")
         defs += (f'<radialGradient id="g{i}" cx="38%" cy="32%" r="85%">'
-                 f'<stop offset="0%" stop-color="{lighten(color,1.45)}"/>'
+                 f'<stop offset="0%" stop-color="{lighten(color,1.6)}"/>'
                  f'<stop offset="55%" stop-color="{color}"/>'
-                 f'<stop offset="100%" stop-color="{shade(color,0.82)}"/></radialGradient>')
+                 f'<stop offset="100%" stop-color="{shade(color,0.72)}"/></radialGradient>')
         if a1 - a0 >= 359.9:
             top += f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="url(#g{i})"/>'
         else:
