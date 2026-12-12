@@ -2,9 +2,9 @@
   <tr>
     <td colspan="2" align="center">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://github-readme-activity-graph.vercel.app/graph?username=hazure&theme=github-dark&hide_border=true&area=true&height=400" />
-        <source media="(prefers-color-scheme: light)" srcset="https://github-readme-activity-graph.vercel.app/graph?username=hazure&theme=github&hide_border=true&area=true&height=400" />
-        <img src="https://github-readme-activity-graph.vercel.app/graph?username=hazure&theme=github&hide_border=true&area=true&height=400" width="810" />
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hazure/hazure/main/assets/commit-graph-dark.svg" />
+        <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/hazure/hazure/main/assets/commit-graph-light.svg" />
+        <img src="https://raw.githubusercontent.com/hazure/hazure/main/assets/commit-graph-light.svg" width="810" />
       </picture>
     </td>
   </tr>
