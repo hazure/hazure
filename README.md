@@ -35,4 +35,10 @@
       <img src="https://github.com/hazure/hazure/blob/main/profile-summary-card-output/default/2-most-commit-language.svg#gh-light-mode-only" />
     </td>
   </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="https://github-readme-stats.vercel.app/api?username=hazure&show_icons=true&include_all_commits=true&theme=dark#gh-dark-mode-only" />
+      <img src="https://github-readme-stats.vercel.app/api?username=hazure&show_icons=true&include_all_commits=true#gh-light-mode-only" />
+    </td>
+  </tr>
 </table>
